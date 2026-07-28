@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Search Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B1B2E;
+    --muted:#6B6B85;
+    --blue:#3B6FF6;
+    --purple:#7C5CFC;
+    --green:#1FAE6E;
+    --lavender:#ECE7FB;
+    --mint:#E1F6EC;
+    --peach:#FDEFD9;
+    --line:#E7E4F2;
+    --white:#ffffff;
+    --radius:20px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Inter',sans-serif;
+    color:var(--ink);
+    background:#F7F8FC;
+  }
+  a{ color:inherit; text-decoration:none; }
+  ::selection{ background:var(--lavender); }
+
+  /* ============ NAV ============ */
+  nav{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:20px 40px;
+    max-width:1180px; margin:0 auto;
+  }
+  .brand{
+    display:flex; align-items:center; gap:8px;
+    font-weight:800; font-size:19px;
+  }
+  .brand .dot{ color:var(--blue); font-size:22px; line-height:0; }
+  .nav-links{ display:flex; gap:32px; font-size:14px; font-weight:500; color:var(--muted); }
+  .nav-cta{
+    background:var(--blue); color:#fff;
+    padding:10px 20px; border-radius:10px;
+    font-size:13.5px; font-weight:600;
+    font-family:'JetBrains Mono',monospace;
+  }
+
+  /* ============ HERO ============ */
+  .hero-wrap{
+    position:relative;
+    background:
+      radial-gradient(600px 400px at 12% 15%, #E4EEFF 0%, transparent 60%),
+      radial-gradient(500px 400px at 88% 10%, #F1E9FF 0%, transparent 55%),
+      radial-gradient(500px 350px at 90% 70%, #FFF1DC 0%, transparent 55%),
+      #FBFBFE;
+    overflow:hidden;
+  }
+  .hero{
+    max-width:1180px; margin:0 auto;
+    padding:40px 40px 70px;
+    display:grid;
+    grid-template-columns:1.05fr 0.95fr;
+    align-items:center;
+    gap:20px;
+    position:relative;
+  }
+  .hero h1{
+    font-size:clamp(30px, 4vw, 42px);
+    font-weight:800;
+    line-height:1.18;
+    margin:0 0 14px;
+    letter-spacing:-0.01em;
+  }
+  .hero p.lead{
+    font-size:15.5px;
+    color:var(--muted);
+    max-width:430px;
+    line-height:1.6;
+    margin:0 0 28px;
+  }
+
+  .search-pill{
+    display:flex; align-items:center; gap:10px;
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:30px;
+    padding:8px 8px 8px 20px;
+    max-width:460px;
+    box-shadow:0 20px 45px -25px rgba(60,50,120,0.35);
+  }
+  .search-pill svg{ color:var(--muted); flex-shrink:0; }
+  .search-pill input{
+    flex:1; border:none; outline:none; background:transparent;
+    font-size:14.5px; font-family:'Inter',sans-serif; padding:9px 0;
+  }
+  .search-pill button{
+    background:var(--blue); color:#fff; border:none;
+    border-radius:22px; padding:11px 20px;
+    font-weight:600; font-size:13.5px; cursor:pointer;
+    flex-shrink:0;
+  }
+  .search-pill button:disabled{ opacity:.55; cursor:progress; }
+  .search-pill button:focus-visible{ outline:2px solid var(--purple); outline-offset:2px; }
+
+  .example-row{
+    display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;
+  }
+  .example-row button{
+    background:var(--white); border:1px solid var(--line);
+    border-radius:20px; padding:6px 13px;
+    font-size:12px; color:var(--muted); cursor:pointer;
+    font-family:'JetBrains Mono',monospace;
+  }
+  .example-row button:hover{ border-color:var(--blue); color:var(--blue); }
+
+  /* ---- orbit graphic ---- */
+  .orbit-stage{
+    position:relative;
+    height:340px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .orbit-ring{
+    position:absolute;
+    border:1.5px dashed #D9D4EE;
+    border-radius:50%;
+  }
+  .ring-1{ width:230px; height:230px; }
+  .ring-2{ width:320px; height:320px; }
+  .orbit-center{
+    width:64px; height:64px;
+    background:linear-gradient(145deg, var(--blue), var(--purple));
+    border-radius:20px;
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; font-weight:800; font-size:22px;
+    box-shadow:0 15px 35px -12px rgba(90,70,220,0.55);
+    z-index:2;
+  }
+  .orbit-badge{
+    position:absolute;
+    display:flex; align-items:center; gap:6px;
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:6px 12px 6px 8px;
+    font-size:11.5px; font-weight:600;
+    box-shadow:0 10px 25px -15px rgba(30,20,80,0.35);
+    white-space:nowrap;
+  }
+  .orbit-badge .ic{
+    width:20px; height:20px; border-radius:7px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:11px; color:#fff; flex-shrink:0;
+  }
+  .b1{ top:2%; left:52%; } .b1 .ic{ background:#F55036; }
+  .b2{ top:18%; right:2%; } .b2 .ic{ background:#4285F4; }
+  .b3{ bottom:14%; right:8%; } .b3 .ic{ background:#FFD21E; color:#3a2c00; }
+  .b4{ bottom:0%; left:14%; } .b4 .ic{ background:var(--green); }
+  .float-dot{
+    position:absolute; width:8px; height:8px; border-radius:50%;
+  }
+  .fd1{ background:var(--blue); top:8%; left:20%; }
+  .fd2{ background:var(--green); bottom:22%; left:4%; }
+  .fd3{ background:#FFC24B; top:40%; right:0%; }
+
+  /* ============ FEATURE STRIP ============ */
+  .feature-section{
+    max-width:1180px; margin:0 auto;
+    padding:64px 40px 30px;
+    text-align:center;
+  }
+  .feature-section .kicker{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--blue); margin-bottom:10px;
+  }
+  .feature-section h2{
+    font-size:26px; font-weight:800; margin:0 0 10px;
+  }
+  .feature-section p{
+    color:var(--muted); font-size:14.5px; max-width:480px; margin:0 auto;
+  }
+
+  .feature-grid{
+    max-width:1180px; margin:34px auto 0; padding:0 40px 80px;
+    display:grid; grid-template-columns:repeat(3, 1fr); gap:18px;
+  }
+  .fcard{
+    border-radius:var(--radius);
+    padding:26px 24px;
+    min-height:220px;
+    display:flex; flex-direction:column; justify-content:space-between;
+  }
+  .fcard.c1{ background:var(--lavender); }
+  .fcard.c2{ background:var(--mint); }
+  .fcard.c3{ background:var(--peach); }
+  .fcard .ficon{
+    width:42px; height:42px; border-radius:12px;
+    background:rgba(255,255,255,0.7);
+    display:flex; align-items:center; justify-content:center;
+    font-size:19px; margin-bottom:16px;
+  }
+  .fcard h3{ font-size:16px; font-weight:700; margin:0 0 8px; }
+  .fcard p{ font-size:13px; color:#3f3d55; line-height:1.55; margin:0; }
+
+  /* ============ RESULTS SECTION ============ */
+  #resultsSection{
+    display:none;
+    max-width:1180px; margin:0 auto;
+    padding:10px 40px 90px;
+  }
+  #resultsSection.active{ display:block; animation:fadein .4s ease; }
+  @keyframes fadein{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:none;} }
+
+  .loading-state{ display:none; align-items:center; gap:12px; padding:30px 0; font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--muted); }
+  .loading-state.active{ display:flex; }
+  .loader-dots{ display:flex; gap:6px; }
+  .loader-dots span{ width:7px;height:7px;border-radius:50%; background:var(--blue); animation:pulse 1.1s ease-in-out infinite; }
+  .loader-dots span:nth-child(2){ animation-delay:.15s; background:var(--purple); }
+  .loader-dots span:nth-child(3){ animation-delay:.3s; background:var(--green); }
+  @keyframes pulse{ 0%,100%{opacity:.25; transform:scale(.8);} 50%{opacity:1; transform:scale(1);} }
+
+  .error-state{ display:none; background:#FEECEC; border:1px solid #F3C6C6; color:#B23B3B; border-radius:14px; padding:14px 18px; font-family:'JetBrains Mono',monospace; font-size:12.5px; margin-bottom:20px; }
+  .error-state.active{ display:block; }
+
+  .answer-block{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:28px 30px;
+    margin-bottom:26px;
+    box-shadow:0 20px 50px -35px rgba(30,20,80,0.3);
+  }
+  .answer-badge{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600;
+    padding:5px 11px; border-radius:20px; margin-bottom:14px;
+  }
+  .answer-badge.confirmed{ background:var(--mint); color:#1c8a56; }
+  .answer-badge.corrected{ background:var(--peach); color:#a5711a; }
+  .answer-badge .dot{ width:6px; height:6px; border-radius:50%; background:currentColor; }
+  .answer-block h2{ font-size:19px; font-weight:700; margin:0 0 12px; line-height:1.4; }
+  .answer-block p{ font-size:15px; line-height:1.7; color:#2c2b40; margin:0 0 16px; white-space:pre-line; }
+
+  .citation-row{ display:flex; gap:8px; flex-wrap:wrap; }
+  .citation-chip{
+    display:flex; align-items:center; gap:6px;
+    background:#F7F8FC; border:1px solid var(--line);
+    border-radius:16px; padding:5px 11px 5px 8px;
+    font-size:11.5px; color:var(--muted);
+  }
+  .citation-chip .n{
+    background:var(--blue); color:#fff; width:16px; height:16px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; font-size:9.5px; font-weight:700;
+  }
+  .citation-chip:hover{ border-color:var(--blue); color:var(--blue); }
+
+  /* two-column split: images | papers */
+  .split-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:22px;
+  }
+  .split-col{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:22px;
+  }
+  .split-col .col-head{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:16px;
+  }
+  .split-col .col-head h3{ font-size:15.5px; font-weight:700; margin:0; display:flex; align-items:center; gap:8px; }
+  .split-col .col-head span{ font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--muted); }
+  .col-icon{
+    width:26px; height:26px; border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:13px;
+  }
+  .col-icon.img{ background:var(--lavender); }
+  .col-icon.paper{ background:var(--peach); }
+
+  .img-mini-grid{ display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; }
+  .img-mini-grid a{ display:block; aspect-ratio:1/1; border-radius:12px; overflow:hidden; border:1px solid var(--line); background:#F7F8FC; }
+  .img-mini-grid img{ width:100%; height:100%; object-fit:cover; display:block; transition:transform .3s ease; }
+  .img-mini-grid a:hover img{ transform:scale(1.07); }
+
+  .paper-card{
+    padding:14px 0; border-bottom:1px solid var(--line);
+  }
+  .paper-card:last-child{ border-bottom:none; }
+  .paper-card h4{ margin:0 0 6px; font-size:13.5px; font-weight:600; line-height:1.4; }
+  .paper-card h4 a:hover{ color:var(--blue); }
+  .paper-card p{ margin:0; font-size:12.5px; color:var(--muted); line-height:1.55; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+
+  .col-empty{
+    text-align:center; padding:40px 10px; color:#a9a6bd;
+    font-family:'JetBrains Mono',monospace; font-size:12px;
+  }
+
+  @media (prefers-reduced-motion: reduce){ *{ animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+
+  @media (max-width:860px){
+    .hero{ grid-template-columns:1fr; }
+    .orbit-stage{ height:220px; }
+    .feature-grid{ grid-template-columns:1fr; }
+    .split-grid{ grid-template-columns:1fr; }
+    .nav-links{ display:none; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="brand"><span class="dot">●</span>AI Search Engine</div>
+  <div class="nav-links">
+    <span>How it works</span><span>Providers</span><span>Docs</span>
+  </div>
+  <div class="nav-cta">api: /search</div>
+</nav>
+
+<div class="hero-wrap">
+  <div class="hero">
+    <div>
+      <h1>Search engine that <br>drafts, then <span style="color:var(--blue);">double-checks</span> itself</h1>
+      <p class="lead">Every answer is generated by one model and independently verified by a second, pulling live sources, images, and research papers along the way.</p>
+
+      <form class="search-pill" id="searchForm">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="queryInput" placeholder="Try &quot;What is quantum entanglement?&quot;" autocomplete="off" required>
+        <button type="submit" id="goBtn">Search</button>
+      </form>
+      <div class="example-row">
+        <button type="button" data-q="What causes inflation?">What causes inflation?</button>
+        <button type="button" data-q="How do vaccines work?">How do vaccines work?</button>
+      </div>
+    </div>
+
+    <div class="orbit-stage">
+      <div class="orbit-ring ring-1"></div>
+      <div class="orbit-ring ring-2"></div>
+      <div class="orbit-center">AI</div>
+      <div class="float-dot fd1"></div><div class="float-dot fd2"></div><div class="float-dot fd3"></div>
+      <div class="orbit-badge b1"><span class="ic">⚡</span>Groq</div>
+      <div class="orbit-badge b2"><span class="ic">✦</span>Gemini</div>
+      <div class="orbit-badge b3"><span class="ic">🤗</span>HF</div>
+      <div class="orbit-badge b4"><span class="ic">◎</span>Tavily</div>
+    </div>
+  </div>
+</div>
+
+<section class="feature-section">
+  <div class="kicker">how reckon answers you</div>
+  <h2>Built on free-tier providers, verified twice</h2>
+  <p>No single point of failure — search and generation each fall back across multiple providers automatically.</p>
+</section>
+
+<div class="feature-grid">
+  <div class="fcard c1">
+    <div class="ficon">✍️</div>
+    <div><h3>Draft, then verify</h3><p>Groq drafts a fast answer; Gemini independently checks it against the same sources and corrects it if needed.</p></div>
+  </div>
+  <div class="fcard c2">
+    <div class="ficon">🔎</div>
+    <div><h3>Five search providers</h3><p>Tavily, Serper, and DuckDuckGo fall back automatically for web results — arXiv covers research papers.</p></div>
+  </div>
+  <div class="fcard c3">
+    <div class="ficon">🛟</div>
+    <div><h3>Never fully offline</h3><p>If Groq and Gemini are both down, Mistral-7B and Qwen2.5 on Hugging Face take over the same draft+verify pattern.</p></div>
+  </div>
+</div>
+
+<div id="resultsSection">
+  <div class="loading-state" id="loadingState">
+    <div class="loader-dots"><span></span><span></span><span></span></div>
+    <span id="loadingLabel">retrieving sources…</span>
+  </div>
+  <div class="error-state" id="errorState"></div>
+
+  <div id="answerWrap" style="display:none;">
+    <div class="answer-block">
+      <span class="answer-badge" id="answerBadge"></span>
+      <h2 id="answerQuery"></h2>
+      <p id="answerText"></p>
+      <div class="citation-row" id="citationRow"></div>
+    </div>
+
+    <div class="split-grid">
+      <div class="split-col">
+        <div class="col-head">
+          <h3><span class="col-icon img">🖼️</span>Images</h3>
+          <span id="imgCount"></span>
+        </div>
+        <div class="img-mini-grid" id="imgGrid"></div>
+      </div>
+      <div class="split-col">
+        <div class="col-head">
+          <h3><span class="col-icon paper">📄</span>Research papers</h3>
+          <span id="paperCount"></span>
+        </div>
+        <div id="paperList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_URL = "http://127.0.0.1:8000/search";
+const form = document.getElementById('searchForm');
+const queryInput = document.getElementById('queryInput');
+const goBtn = document.getElementById('goBtn');
+const resultsSection = document.getElementById('resultsSection');
+const loadingState = document.getElementById('loadingState');
+const loadingLabel = document.getElementById('loadingLabel');
+const errorState = document.getElementById('errorState');
+const answerWrap = document.getElementById('answerWrap');
+
+document.querySelectorAll('.example-row button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    queryInput.value = btn.dataset.q;
+    form.requestSubmit();
+  });
+});
+
+const loadingPhrases = ["retrieving sources…","drafting an answer…","verifying against sources…","fetching papers & images…"];
+let phraseTimer;
+
+form.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const query = queryInput.value.trim();
+  if(!query) return;
+
+  resultsSection.classList.add('active');
+  resultsSection.scrollIntoView({behavior:'smooth', block:'start'});
+
+  errorState.classList.remove('active');
+  answerWrap.style.display='none';
+  loadingState.classList.add('active');
+  goBtn.disabled = true;
+
+  let i=0;
+  loadingLabel.textContent = loadingPhrases[0];
+  phraseTimer = setInterval(()=>{ i=(i+1)%loadingPhrases.length; loadingLabel.textContent = loadingPhrases[i]; }, 1300);
+
+  try{
+    const resp = await fetch(API_URL, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        query,
+        include_images: true,
+        include_papers: true,
+        max_results: 5
+      })
+    });
+    if(!resp.ok){
+      const detail = await resp.json().catch(()=>({detail: resp.statusText}));
+      throw new Error(detail.detail || `Request failed (${resp.status})`);
+    }
+    const data = await resp.json();
+    renderResults(query, data);
+  }catch(err){
+    errorState.textContent = `✕ ${err.message || 'Could not reach the backend at 127.0.0.1:8000.'}`;
+    errorState.classList.add('active');
+  }finally{
+    clearInterval(phraseTimer);
+    loadingState.classList.remove('active');
+    goBtn.disabled = false;
+  }
+});
+
+function renderResults(query, data){
+  document.getElementById('answerQuery').textContent = query;
+  document.getElementById('answerText').textContent = data.answer || '—';
+
+  const chain = data.provider_chain || 'none';
+  const badge = document.getElementById('answerBadge');
+  if(chain.endsWith('corrected')){
+    badge.className='answer-badge corrected';
+    badge.innerHTML='<span class="dot"></span> corrected on verification';
+  }else if(chain.endsWith('confirmed')){
+    badge.className='answer-badge confirmed';
+    badge.innerHTML='<span class="dot"></span> confirmed on verification';
+  }else{
+    badge.className='answer-badge corrected';
+    badge.innerHTML='<span class="dot"></span> ' + chain.replace(/_/g,' ');
+  }
+
+  // citation chips (from text_sources)
+  const sources = data.text_sources || [];
+  const citationRow = document.getElementById('citationRow');
+  citationRow.innerHTML = '';
+  sources.forEach((s, idx)=>{
+    let domain=''; try{ domain=new URL(s.url).hostname.replace('www.',''); }catch(e){ domain=s.url||''; }
+    const a = document.createElement('a');
+    a.className='citation-chip'; a.href=s.url; a.target='_blank'; a.rel='noopener noreferrer';
+    a.innerHTML = `<span class="n">${idx+1}</span>${escapeHtml(domain)}`;
+    citationRow.appendChild(a);
+  });
+
+  // images column
+  const images = data.images || [];
+  const imgGrid = document.getElementById('imgGrid');
+  imgGrid.innerHTML = '';
+  document.getElementById('imgCount').textContent = images.length ? `${images.length}` : '';
+  if(images.length === 0){
+    imgGrid.innerHTML = '<div class="col-empty">no images for this query</div>';
+  }else{
+    images.slice(0,6).forEach(img=>{
+      const a = document.createElement('a');
+      a.href = img.source_url || img.image_url; a.target='_blank'; a.rel='noopener noreferrer';
+      const im = document.createElement('img');
+      im.src = img.thumbnail || img.image_url; im.alt = img.title||'result image'; im.loading='lazy';
+      im.onerror = ()=>{ a.remove(); };
+      a.appendChild(im); imgGrid.appendChild(a);
+    });
+  }
+
+  // papers column
+  const papers = data.papers || [];
+  const paperList = document.getElementById('paperList');
+  paperList.innerHTML = '';
+  document.getElementById('paperCount').textContent = papers.length ? `${papers.length}` : '';
+  if(papers.length === 0){
+    paperList.innerHTML = '<div class="col-empty">no arXiv papers matched this query</div>';
+  }else{
+    papers.forEach(p=>{
+      const div = document.createElement('div');
+      div.className='paper-card';
+      div.innerHTML = `<h4><a href="${p.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.title||'Untitled')}</a></h4><p>${escapeHtml(p.summary||'')}</p>`;
+      paperList.appendChild(div);
+    });
+  }
+
+  answerWrap.style.display='block';
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+</script>
+
+</body>
+</html>
